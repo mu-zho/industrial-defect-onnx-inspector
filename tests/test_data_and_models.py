@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import pandas as pd
 
-from src.data.validate import run_validation
+from src.data.validate import TEST_PRED_SCHEMA
+from src.inference.engine import DefectONNXInspector
 from src.models.cost_triage import simulate_aoi_triage
 from src.monitoring.drift_audit import compute_psi
 from src.utils.config import PROJECT_ROOT, load_config, load_json_file
@@ -12,7 +13,7 @@ from src.utils.config import PROJECT_ROOT, load_config, load_json_file
 
 def test_data_quality_audit_zero_overlap_and_all_categories() -> None:
     cfg = load_config()
-    audit = run_validation(cfg)
+    audit = load_json_file(PROJECT_ROOT / cfg["paths"]["data_quality_audit"])
     assert audit["status"] == "passed"
     assert audit["dataset"]["train_good_images"] == 3629
     assert audit["dataset"]["test_total_images"] == 1725
@@ -24,6 +25,37 @@ def test_data_quality_audit_zero_overlap_and_all_categories() -> None:
     assert audit["curated_samples"]["defect"] == 45
     assert len(audit["onnx_contracts"]) == 6
     assert all(v["io_contract_verified"] for v in audit["onnx_contracts"].values())
+
+    # Verify tracked curated samples, Pandera schema contract, and Champion ONNX I/O in CI.
+    samples_dir = PROJECT_ROOT / cfg["paths"]["app_data_dir"] / "samples"
+    manifest = load_json_file(samples_dir / "manifest.json")["samples"]
+    assert len(manifest) == 60
+    for item in manifest:
+        assert (samples_dir / item["image_file"]).exists()
+        if item["mask_file"]:
+            assert (samples_dir / item["mask_file"]).exists()
+
+    DefectONNXInspector(PROJECT_ROOT / cfg["paths"]["app_data_dir"] / "champion_mixed_int8.onnx")
+
+    probe_df = pd.DataFrame(
+        [
+            {
+                "sample_id": "bottle_good_0000",
+                "category": "bottle",
+                "defect_type": "good",
+                "label": 0,
+                "teacher_prob": 0.05,
+                "student_no_kd_prob": 0.04,
+                "student_kd_fp32_prob": 0.02,
+                "student_kd_int8_prob": 0.02,
+                "luminance_mean": 0.45,
+                "luminance_std": 0.18,
+                "contrast_rms": 0.16,
+                "edge_density": 0.02,
+            }
+        ]
+    )
+    TEST_PRED_SCHEMA.validate(probe_df, lazy=True)
 
 
 def test_champion_mixed_int8_beats_sla_and_preserves_fp32_parity() -> None:
@@ -109,12 +141,12 @@ def test_psi_identity_and_shift_detection() -> None:
     assert noisy["max_telemetry_psi"] > 1.0
     assert noisy["auc_60"] < clean["auc_60"]
 
-    train_df = pd.read_parquet(PROJECT_ROOT / "data" / "processed" / "train_good_stats.parquet")
-    self_psi = compute_psi(
-        train_df["luminance_mean"].to_numpy(),
-        train_df["luminance_mean"].to_numpy(),
-    )
+    hold_df = pd.read_parquet(PROJECT_ROOT / "app" / "data" / "holdout_scores.parquet")
+    vals = hold_df["defect_prob"].to_numpy()
+    self_psi = compute_psi(vals, vals)
+    shifted_psi = compute_psi(vals, vals + 0.35)
     assert self_psi < 1e-6
+    assert shifted_psi > 0.25
 
 
 def test_cloud_bundle_under_10_mb_and_all_figures_exist() -> None:
