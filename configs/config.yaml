@@ -1,0 +1,95 @@
+project:
+  name: Industrial Defect ONNX Inspector
+  slug: industrial-defect-onnx-inspector
+  seed: 42
+  image_size: 256
+
+dataset:
+  name: MVTec AD
+  hf_primary_repo: micguida1/mvtech_anomaly_detection
+  hf_primary_filename: mvtec_anomaly_detection.tar.xz
+  hf_fallback_repo: foersben/mvtec-ad
+  categories:
+    - bottle
+    - cable
+    - capsule
+    - carpet
+    - grid
+    - hazelnut
+    - leather
+    - metal_nut
+    - pill
+    - screw
+    - tile
+    - toothbrush
+    - transistor
+    - wood
+    - zipper
+  object_categories:
+    - bottle
+    - cable
+    - capsule
+    - hazelnut
+    - metal_nut
+    - pill
+    - screw
+    - toothbrush
+    - transistor
+    - zipper
+  texture_categories:
+    - carpet
+    - grid
+    - leather
+    - tile
+    - wood
+
+preprocessing:
+  image_size: 256
+  mean: [0.485, 0.456, 0.406]
+  std: [0.229, 0.224, 0.225]
+
+onnx_contract:
+  input_name: image
+  output_names:
+    - defect_logit
+    - anomaly_map
+    - grad_cam
+  anomaly_map_size: 64
+  grad_cam_size: 16
+  max_champion_mb: 10.0
+
+aoi_cost_triage:
+  cost_false_escape: 120.0
+  cost_false_scrap: 8.0
+  cost_human_qa: 2.5
+  max_qa_review_rate: 0.10
+  max_false_scrap_rate: 0.10
+  line_volume_per_batch: 10000
+
+serving_sla:
+  target_p95_ms: 25.0
+  min_speedup_vs_teacher: 3.0
+  batch_sizes: [1, 4, 8, 16]
+  thread_counts: [1, 2, 4]
+  warmup_runs: 15
+  timed_runs: 100
+
+camera_drift:
+  perturbations:
+    - mode: brightness_shift
+      severities: [0.25, 0.50, 0.75]
+    - mode: gaussian_blur
+      severities: [0.25, 0.50, 0.75]
+    - mode: sensor_noise
+      severities: [0.25, 0.50, 0.75]
+    - mode: jpeg_compression
+      severities: [0.25, 0.50, 0.75]
+  psi_warn_threshold: 0.10
+  psi_alert_threshold: 0.25
+
+paths:
+  colab_bundle_zip: artifacts/colab_export_bundle.zip
+  local_models_dir: models/local_bench
+  app_data_dir: app/data
+  metrics_summary: reports/metrics_summary.json
+  data_quality_audit: reports/data_quality_audit.json

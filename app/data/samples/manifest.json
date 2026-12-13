@@ -1,0 +1,604 @@
+{
+  "samples": [
+    {
+      "sample_id": "bottle_good_0063",
+      "category": "bottle",
+      "defect_type": "good",
+      "label": 0,
+      "image_file": "bottle_good_0063.jpg",
+      "mask_file": "",
+      "int8_prob": 0.5,
+      "teacher_prob": 0.0027517356118954756
+    },
+    {
+      "sample_id": "bottle_broken_large_0000",
+      "category": "bottle",
+      "defect_type": "broken_large",
+      "label": 1,
+      "image_file": "bottle_broken_large_0000.jpg",
+      "mask_file": "bottle_broken_large_0000_mask.png",
+      "int8_prob": 0.5,
+      "teacher_prob": 0.6575037707372431
+    },
+    {
+      "sample_id": "bottle_broken_small_0031",
+      "category": "bottle",
+      "defect_type": "broken_small",
+      "label": 1,
+      "image_file": "bottle_broken_small_0031.jpg",
+      "mask_file": "bottle_broken_small_0031_mask.png",
+      "int8_prob": 0.5,
+      "teacher_prob": 0.00840960103081636
+    },
+    {
+      "sample_id": "bottle_contamination_0062",
+      "category": "bottle",
+      "defect_type": "contamination",
+      "label": 1,
+      "image_file": "bottle_contamination_0062.jpg",
+      "mask_file": "bottle_contamination_0062_mask.png",
+      "int8_prob": 0.5,
+      "teacher_prob": 0.013691402878913135
+    },
+    {
+      "sample_id": "cable_good_0143",
+      "category": "cable",
+      "defect_type": "good",
+      "label": 0,
+      "image_file": "cable_good_0143.jpg",
+      "mask_file": "",
+      "int8_prob": 0.5,
+      "teacher_prob": 0.00592166968870106
+    },
+    {
+      "sample_id": "cable_bent_wire_0083",
+      "category": "cable",
+      "defect_type": "bent_wire",
+      "label": 1,
+      "image_file": "cable_bent_wire_0083.jpg",
+      "mask_file": "cable_bent_wire_0083_mask.png",
+      "int8_prob": 0.5,
+      "teacher_prob": 0.011066058309620097
+    },
+    {
+      "sample_id": "cable_cut_inner_insulation_0129",
+      "category": "cable",
+      "defect_type": "cut_inner_insulation",
+      "label": 1,
+      "image_file": "cable_cut_inner_insulation_0129.jpg",
+      "mask_file": "cable_cut_inner_insulation_0129_mask.png",
+      "int8_prob": 0.5,
+      "teacher_prob": 0.01062375875713045
+    },
+    {
+      "sample_id": "cable_poke_insulation_0232",
+      "category": "cable",
+      "defect_type": "poke_insulation",
+      "label": 1,
+      "image_file": "cable_poke_insulation_0232.jpg",
+      "mask_file": "cable_poke_insulation_0232_mask.png",
+      "int8_prob": 0.5,
+      "teacher_prob": 0.005877317376568261
+    },
+    {
+      "sample_id": "capsule_good_0278",
+      "category": "capsule",
+      "defect_type": "good",
+      "label": 0,
+      "image_file": "capsule_good_0278.jpg",
+      "mask_file": "",
+      "int8_prob": 0.5,
+      "teacher_prob": 0.0031371806805368624
+    },
+    {
+      "sample_id": "capsule_crack_0233",
+      "category": "capsule",
+      "defect_type": "crack",
+      "label": 1,
+      "image_file": "capsule_crack_0233.jpg",
+      "mask_file": "capsule_crack_0233_mask.png",
+      "int8_prob": 0.5,
+      "teacher_prob": 0.0031441688816767235
+    },
+    {
+      "sample_id": "capsule_poke_0310",
+      "category": "capsule",
+      "defect_type": "poke",
+      "label": 1,
+      "image_file": "capsule_poke_0310.jpg",
+      "mask_file": "capsule_poke_0310_mask.png",
+      "int8_prob": 0.5,
+      "teacher_prob": 0.003124815885059189
+    },
+    {
+      "sample_id": "capsule_squeeze_0364",
+      "category": "capsule",
+      "defect_type": "squeeze",
+      "label": 1,
+      "image_file": "capsule_squeeze_0364.jpg",
+      "mask_file": "capsule_squeeze_0364_mask.png",
+      "int8_prob": 0.5,
+      "teacher_prob": 0.0030151573026755635
+    },
+    {
+      "sample_id": "carpet_good_0401",
+      "category": "carpet",
+      "defect_type": "good",
+      "label": 0,
+      "image_file": "carpet_good_0401.jpg",
+      "mask_file": "",
+      "int8_prob": 0.007126423792897488,
+      "teacher_prob": 0.0035036848863414048
+    },
+    {
+      "sample_id": "carpet_color_0365",
+      "category": "carpet",
+      "defect_type": "color",
+      "label": 1,
+      "image_file": "carpet_color_0365.jpg",
+      "mask_file": "carpet_color_0365_mask.png",
+      "int8_prob": 0.5,
+      "teacher_prob": 0.9884276126764632
+    },
+    {
+      "sample_id": "carpet_hole_0437",
+      "category": "carpet",
+      "defect_type": "hole",
+      "label": 1,
+      "image_file": "carpet_hole_0437.jpg",
+      "mask_file": "carpet_hole_0437_mask.png",
+      "int8_prob": 0.5,
+      "teacher_prob": 0.1075054903067916
+    },
+    {
+      "sample_id": "carpet_thread_0481",
+      "category": "carpet",
+      "defect_type": "thread",
+      "label": 1,
+      "image_file": "carpet_thread_0481.jpg",
+      "mask_file": "carpet_thread_0481_mask.png",
+      "int8_prob": 0.04510090421625386,
+      "teacher_prob": 0.0038791203089331744
+    },
+    {
+      "sample_id": "grid_good_0517",
+      "category": "grid",
+      "defect_type": "good",
+      "label": 0,
+      "image_file": "grid_good_0517.jpg",
+      "mask_file": "",
+      "int8_prob": 0.010905665087222257,
+      "teacher_prob": 0.005361876870589086
+    },
+    {
+      "sample_id": "grid_bent_0482",
+      "category": "grid",
+      "defect_type": "bent",
+      "label": 1,
+      "image_file": "grid_bent_0482.jpg",
+      "mask_file": "grid_bent_0482_mask.png",
+      "int8_prob": 0.08250610308429486,
+      "teacher_prob": 0.008140979479511413
+    },
+    {
+      "sample_id": "grid_glue_0510",
+      "category": "grid",
+      "defect_type": "glue",
+      "label": 1,
+      "image_file": "grid_glue_0510.jpg",
+      "mask_file": "grid_glue_0510_mask.png",
+      "int8_prob": 0.11637799367382964,
+      "teacher_prob": 0.0063929867908819014
+    },
+    {
+      "sample_id": "grid_thread_0559",
+      "category": "grid",
+      "defect_type": "thread",
+      "label": 1,
+      "image_file": "grid_thread_0559.jpg",
+      "mask_file": "grid_thread_0559_mask.png",
+      "int8_prob": 0.08250610308429486,
+      "teacher_prob": 0.0107766853832392
+    },
+    {
+      "sample_id": "hazelnut_good_0595",
+      "category": "hazelnut",
+      "defect_type": "good",
+      "label": 0,
+      "image_file": "hazelnut_good_0595.jpg",
+      "mask_file": "",
+      "int8_prob": 0.33367099255087657,
+      "teacher_prob": 0.003897143169402387
+    },
+    {
+      "sample_id": "hazelnut_crack_0560",
+      "category": "hazelnut",
+      "defect_type": "crack",
+      "label": 1,
+      "image_file": "hazelnut_crack_0560.jpg",
+      "mask_file": "hazelnut_crack_0560_mask.png",
+      "int8_prob": 0.5,
+      "teacher_prob": 0.14976825803310728
+    },
+    {
+      "sample_id": "hazelnut_hole_0635",
+      "category": "hazelnut",
+      "defect_type": "hole",
+      "label": 1,
+      "image_file": "hazelnut_hole_0635.jpg",
+      "mask_file": "hazelnut_hole_0635_mask.png",
+      "int8_prob": 0.5,
+      "teacher_prob": 0.020885912530598905
+    },
+    {
+      "sample_id": "hazelnut_print_0669",
+      "category": "hazelnut",
+      "defect_type": "print",
+      "label": 1,
+      "image_file": "hazelnut_print_0669.jpg",
+      "mask_file": "hazelnut_print_0669_mask.png",
+      "int8_prob": 0.5,
+      "teacher_prob": 0.004656170679058308
+    },
+    {
+      "sample_id": "leather_good_0744",
+      "category": "leather",
+      "defect_type": "good",
+      "label": 0,
+      "image_file": "leather_good_0744.jpg",
+      "mask_file": "",
+      "int8_prob": 0.055301795458442445,
+      "teacher_prob": 0.0033492119280756952
+    },
+    {
+      "sample_id": "leather_color_0670",
+      "category": "leather",
+      "defect_type": "color",
+      "label": 1,
+      "image_file": "leather_color_0670.jpg",
+      "mask_file": "leather_color_0670_mask.png",
+      "int8_prob": 0.1024511534964566,
+      "teacher_prob": 0.9101502751358425
+    },
+    {
+      "sample_id": "leather_fold_0716",
+      "category": "leather",
+      "defect_type": "fold",
+      "label": 1,
+      "image_file": "leather_fold_0716.jpg",
+      "mask_file": "leather_fold_0716_mask.png",
+      "int8_prob": 0.13191974513969554,
+      "teacher_prob": 0.061095504037913854
+    },
+    {
+      "sample_id": "leather_poke_0793",
+      "category": "leather",
+      "defect_type": "poke",
+      "label": 1,
+      "image_file": "leather_poke_0793.jpg",
+      "mask_file": "leather_poke_0793_mask.png",
+      "int8_prob": 0.1716397717043611,
+      "teacher_prob": 0.004374311142548224
+    },
+    {
+      "sample_id": "metal_nut_good_0864",
+      "category": "metal_nut",
+      "defect_type": "good",
+      "label": 0,
+      "image_file": "metal_nut_good_0864.jpg",
+      "mask_file": "",
+      "int8_prob": 0.5,
+      "teacher_prob": 0.00767485760387873
+    },
+    {
+      "sample_id": "metal_nut_bent_0794",
+      "category": "metal_nut",
+      "defect_type": "bent",
+      "label": 1,
+      "image_file": "metal_nut_bent_0794.jpg",
+      "mask_file": "metal_nut_bent_0794_mask.png",
+      "int8_prob": 0.5,
+      "teacher_prob": 0.008211242629306753
+    },
+    {
+      "sample_id": "metal_nut_color_0840",
+      "category": "metal_nut",
+      "defect_type": "color",
+      "label": 1,
+      "image_file": "metal_nut_color_0840.jpg",
+      "mask_file": "metal_nut_color_0840_mask.png",
+      "int8_prob": 0.2502901669955811,
+      "teacher_prob": 0.8360146356330223
+    },
+    {
+      "sample_id": "metal_nut_scratch_0908",
+      "category": "metal_nut",
+      "defect_type": "scratch",
+      "label": 1,
+      "image_file": "metal_nut_scratch_0908.jpg",
+      "mask_file": "metal_nut_scratch_0908_mask.png",
+      "int8_prob": 0.5,
+      "teacher_prob": 0.008367829947416349
+    },
+    {
+      "sample_id": "pill_good_1017",
+      "category": "pill",
+      "defect_type": "good",
+      "label": 0,
+      "image_file": "pill_good_1017.jpg",
+      "mask_file": "",
+      "int8_prob": 0.5,
+      "teacher_prob": 0.004058479698013113
+    },
+    {
+      "sample_id": "pill_color_0909",
+      "category": "pill",
+      "defect_type": "color",
+      "label": 1,
+      "image_file": "pill_color_0909.jpg",
+      "mask_file": "pill_color_0909_mask.png",
+      "int8_prob": 0.5,
+      "teacher_prob": 0.003335571929860146
+    },
+    {
+      "sample_id": "pill_crack_0979",
+      "category": "pill",
+      "defect_type": "crack",
+      "label": 1,
+      "image_file": "pill_crack_0979.jpg",
+      "mask_file": "pill_crack_0979_mask.png",
+      "int8_prob": 0.5,
+      "teacher_prob": 0.003759451294464711
+    },
+    {
+      "sample_id": "pill_scratch_1075",
+      "category": "pill",
+      "defect_type": "scratch",
+      "label": 1,
+      "image_file": "pill_scratch_1075.jpg",
+      "mask_file": "pill_scratch_1075_mask.png",
+      "int8_prob": 0.5,
+      "teacher_prob": 0.003858923422130597
+    },
+    {
+      "sample_id": "screw_good_1076",
+      "category": "screw",
+      "defect_type": "good",
+      "label": 0,
+      "image_file": "screw_good_1076.jpg",
+      "mask_file": "",
+      "int8_prob": 0.5,
+      "teacher_prob": 0.003006376141943188
+    },
+    {
+      "sample_id": "screw_manipulated_front_1117",
+      "category": "screw",
+      "defect_type": "manipulated_front",
+      "label": 1,
+      "image_file": "screw_manipulated_front_1117.jpg",
+      "mask_file": "screw_manipulated_front_1117_mask.png",
+      "int8_prob": 0.5,
+      "teacher_prob": 0.0031118398683158545
+    },
+    {
+      "sample_id": "screw_scratch_neck_1176",
+      "category": "screw",
+      "defect_type": "scratch_neck",
+      "label": 1,
+      "image_file": "screw_scratch_neck_1176.jpg",
+      "mask_file": "screw_scratch_neck_1176_mask.png",
+      "int8_prob": 0.5,
+      "teacher_prob": 0.003570334318984005
+    },
+    {
+      "sample_id": "screw_thread_top_1235",
+      "category": "screw",
+      "defect_type": "thread_top",
+      "label": 1,
+      "image_file": "screw_thread_top_1235.jpg",
+      "mask_file": "screw_thread_top_1235_mask.png",
+      "int8_prob": 0.5,
+      "teacher_prob": 0.003172934697344929
+    },
+    {
+      "sample_id": "tile_good_1271",
+      "category": "tile",
+      "defect_type": "good",
+      "label": 0,
+      "image_file": "tile_good_1271.jpg",
+      "mask_file": "",
+      "int8_prob": 0.00562280312004569,
+      "teacher_prob": 0.0035125946916436486
+    },
+    {
+      "sample_id": "tile_crack_1236",
+      "category": "tile",
+      "defect_type": "crack",
+      "label": 1,
+      "image_file": "tile_crack_1236.jpg",
+      "mask_file": "tile_crack_1236_mask.png",
+      "int8_prob": 0.5,
+      "teacher_prob": 0.05417030934103334
+    },
+    {
+      "sample_id": "tile_gray_stroke_1311",
+      "category": "tile",
+      "defect_type": "gray_stroke",
+      "label": 1,
+      "image_file": "tile_gray_stroke_1311.jpg",
+      "mask_file": "tile_gray_stroke_1311_mask.png",
+      "int8_prob": 0.5,
+      "teacher_prob": 0.2709722872635144
+    },
+    {
+      "sample_id": "tile_rough_1352",
+      "category": "tile",
+      "defect_type": "rough",
+      "label": 1,
+      "image_file": "tile_rough_1352.jpg",
+      "mask_file": "tile_rough_1352_mask.png",
+      "int8_prob": 0.48212069354030007,
+      "teacher_prob": 0.03982405867533895
+    },
+    {
+      "sample_id": "toothbrush_good_1383",
+      "category": "toothbrush",
+      "defect_type": "good",
+      "label": 0,
+      "image_file": "toothbrush_good_1383.jpg",
+      "mask_file": "",
+      "int8_prob": 0.5,
+      "teacher_prob": 0.010337944065889193
+    },
+    {
+      "sample_id": "toothbrush_defective_1353",
+      "category": "toothbrush",
+      "defect_type": "defective",
+      "label": 1,
+      "image_file": "toothbrush_defective_1353.jpg",
+      "mask_file": "toothbrush_defective_1353_mask.png",
+      "int8_prob": 0.5,
+      "teacher_prob": 0.06909645650484564
+    },
+    {
+      "sample_id": "toothbrush_defective_1368",
+      "category": "toothbrush",
+      "defect_type": "defective",
+      "label": 1,
+      "image_file": "toothbrush_defective_1368.jpg",
+      "mask_file": "toothbrush_defective_1368_mask.png",
+      "int8_prob": 0.1024511534964566,
+      "teacher_prob": 0.008837834881603555
+    },
+    {
+      "sample_id": "toothbrush_defective_1382",
+      "category": "toothbrush",
+      "defect_type": "defective",
+      "label": 1,
+      "image_file": "toothbrush_defective_1382.jpg",
+      "mask_file": "toothbrush_defective_1382_mask.png",
+      "int8_prob": 0.2547919558253614,
+      "teacher_prob": 0.312596171616492
+    },
+    {
+      "sample_id": "transistor_good_1425",
+      "category": "transistor",
+      "defect_type": "good",
+      "label": 0,
+      "image_file": "transistor_good_1425.jpg",
+      "mask_file": "",
+      "int8_prob": 0.1929499753164243,
+      "teacher_prob": 0.014435425792651588
+    },
+    {
+      "sample_id": "transistor_bent_lead_1395",
+      "category": "transistor",
+      "defect_type": "bent_lead",
+      "label": 1,
+      "image_file": "transistor_bent_lead_1395.jpg",
+      "mask_file": "transistor_bent_lead_1395_mask.png",
+      "int8_prob": 0.5,
+      "teacher_prob": 0.01598617775514896
+    },
+    {
+      "sample_id": "transistor_damaged_case_1415",
+      "category": "transistor",
+      "defect_type": "damaged_case",
+      "label": 1,
+      "image_file": "transistor_damaged_case_1415.jpg",
+      "mask_file": "transistor_damaged_case_1415_mask.png",
+      "int8_prob": 0.5,
+      "teacher_prob": 0.006895721923290998
+    },
+    {
+      "sample_id": "transistor_misplaced_1494",
+      "category": "transistor",
+      "defect_type": "misplaced",
+      "label": 1,
+      "image_file": "transistor_misplaced_1494.jpg",
+      "mask_file": "transistor_misplaced_1494_mask.png",
+      "int8_prob": 0.18926333522985084,
+      "teacher_prob": 0.015611952586703691
+    },
+    {
+      "sample_id": "wood_good_1514",
+      "category": "wood",
+      "defect_type": "good",
+      "label": 0,
+      "image_file": "wood_good_1514.jpg",
+      "mask_file": "",
+      "int8_prob": 0.11885303816871165,
+      "teacher_prob": 0.0033131830111502235
+    },
+    {
+      "sample_id": "wood_color_1495",
+      "category": "wood",
+      "defect_type": "color",
+      "label": 1,
+      "image_file": "wood_color_1495.jpg",
+      "mask_file": "wood_color_1495_mask.png",
+      "int8_prob": 0.5,
+      "teacher_prob": 0.9999998984176576
+    },
+    {
+      "sample_id": "wood_liquid_1544",
+      "category": "wood",
+      "defect_type": "liquid",
+      "label": 1,
+      "image_file": "wood_liquid_1544.jpg",
+      "mask_file": "wood_liquid_1544_mask.png",
+      "int8_prob": 0.5,
+      "teacher_prob": 0.34892605408315686
+    },
+    {
+      "sample_id": "wood_scratch_1573",
+      "category": "wood",
+      "defect_type": "scratch",
+      "label": 1,
+      "image_file": "wood_scratch_1573.jpg",
+      "mask_file": "wood_scratch_1573_mask.png",
+      "int8_prob": 0.5,
+      "teacher_prob": 0.9938468475165466
+    },
+    {
+      "sample_id": "zipper_good_1642",
+      "category": "zipper",
+      "defect_type": "good",
+      "label": 0,
+      "image_file": "zipper_good_1642.jpg",
+      "mask_file": "",
+      "int8_prob": 0.5,
+      "teacher_prob": 0.002539217869063938
+    },
+    {
+      "sample_id": "zipper_broken_teeth_1574",
+      "category": "zipper",
+      "defect_type": "broken_teeth",
+      "label": 1,
+      "image_file": "zipper_broken_teeth_1574.jpg",
+      "mask_file": "zipper_broken_teeth_1574_mask.png",
+      "int8_prob": 0.5,
+      "teacher_prob": 0.0034658682594655996
+    },
+    {
+      "sample_id": "zipper_fabric_interior_1633",
+      "category": "zipper",
+      "defect_type": "fabric_interior",
+      "label": 1,
+      "image_file": "zipper_fabric_interior_1633.jpg",
+      "mask_file": "zipper_fabric_interior_1633_mask.png",
+      "int8_prob": 0.5,
+      "teacher_prob": 0.0026083233484666874
+    },
+    {
+      "sample_id": "zipper_squeezed_teeth_1724",
+      "category": "zipper",
+      "defect_type": "squeezed_teeth",
+      "label": 1,
+      "image_file": "zipper_squeezed_teeth_1724.jpg",
+      "mask_file": "zipper_squeezed_teeth_1724_mask.png",
+      "int8_prob": 0.5,
+      "teacher_prob": 0.004900880591008115
+    }
+  ]
+}

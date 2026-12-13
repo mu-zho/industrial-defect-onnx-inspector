@@ -1,0 +1,159 @@
+{
+  "dataset": {
+    "name": "MVTec AD",
+    "categories": 15,
+    "train_good_images": 3629,
+    "test_total_images": 1725,
+    "test_good_images": 467,
+    "test_defect_images": 1258,
+    "train_test_overlap": 0
+  },
+  "pandera_schemas_passed": 2,
+  "null_count_test_predictions": 0,
+  "null_count_train_good_stats": 0,
+  "curated_samples": {
+    "total": 60,
+    "good": 15,
+    "defect": 45
+  },
+  "category_breakdown": [
+    {
+      "category": "bottle",
+      "train_good_count": 209,
+      "test_count": 83,
+      "defect_count": 63.0,
+      "good_count": 20.0
+    },
+    {
+      "category": "cable",
+      "train_good_count": 224,
+      "test_count": 150,
+      "defect_count": 92.0,
+      "good_count": 58.0
+    },
+    {
+      "category": "capsule",
+      "train_good_count": 219,
+      "test_count": 132,
+      "defect_count": 109.0,
+      "good_count": 23.0
+    },
+    {
+      "category": "carpet",
+      "train_good_count": 280,
+      "test_count": 117,
+      "defect_count": 89.0,
+      "good_count": 28.0
+    },
+    {
+      "category": "grid",
+      "train_good_count": 264,
+      "test_count": 78,
+      "defect_count": 57.0,
+      "good_count": 21.0
+    },
+    {
+      "category": "hazelnut",
+      "train_good_count": 391,
+      "test_count": 110,
+      "defect_count": 70.0,
+      "good_count": 40.0
+    },
+    {
+      "category": "leather",
+      "train_good_count": 245,
+      "test_count": 124,
+      "defect_count": 92.0,
+      "good_count": 32.0
+    },
+    {
+      "category": "metal_nut",
+      "train_good_count": 220,
+      "test_count": 115,
+      "defect_count": 93.0,
+      "good_count": 22.0
+    },
+    {
+      "category": "pill",
+      "train_good_count": 267,
+      "test_count": 167,
+      "defect_count": 141.0,
+      "good_count": 26.0
+    },
+    {
+      "category": "screw",
+      "train_good_count": 320,
+      "test_count": 160,
+      "defect_count": 119.0,
+      "good_count": 41.0
+    },
+    {
+      "category": "tile",
+      "train_good_count": 230,
+      "test_count": 117,
+      "defect_count": 84.0,
+      "good_count": 33.0
+    },
+    {
+      "category": "toothbrush",
+      "train_good_count": 60,
+      "test_count": 42,
+      "defect_count": 30.0,
+      "good_count": 12.0
+    },
+    {
+      "category": "transistor",
+      "train_good_count": 213,
+      "test_count": 100,
+      "defect_count": 40.0,
+      "good_count": 60.0
+    },
+    {
+      "category": "wood",
+      "train_good_count": 247,
+      "test_count": 79,
+      "defect_count": 60.0,
+      "good_count": 19.0
+    },
+    {
+      "category": "zipper",
+      "train_good_count": 240,
+      "test_count": 151,
+      "defect_count": 119.0,
+      "good_count": 32.0
+    }
+  ],
+  "onnx_contracts": {
+    "teacher_wrn50_fp32.onnx": {
+      "exists": true,
+      "size_mb": 109.1311,
+      "io_contract_verified": true
+    },
+    "student_mnv2_no_kd_fp32.onnx": {
+      "exists": true,
+      "size_mb": 3.8158,
+      "io_contract_verified": true
+    },
+    "student_mnv2_kd_fp32.onnx": {
+      "exists": true,
+      "size_mb": 3.8158,
+      "io_contract_verified": true
+    },
+    "student_mnv2_kd_naive_int8.onnx": {
+      "exists": true,
+      "size_mb": 1.3814,
+      "io_contract_verified": true
+    },
+    "student_mnv2_kd_a16w8.onnx": {
+      "exists": true,
+      "size_mb": 1.4185,
+      "io_contract_verified": true
+    },
+    "champion_mixed_int8.onnx": {
+      "exists": true,
+      "size_mb": 3.4905,
+      "io_contract_verified": true
+    }
+  },
+  "status": "passed"
+}

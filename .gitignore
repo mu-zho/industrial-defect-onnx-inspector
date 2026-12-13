@@ -1,0 +1,31 @@
+# Raw, processed & Colab export bundles
+/data/raw/
+/data/processed/
+/artifacts/
+
+# Heavy local model artifacts (keep lean serving bundle tracked in app/data/)
+/models/
+/mlruns/
+/mlartifacts/
+/mlflow.db*
+
+# Python / uv / test / lint caches
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Secrets & OS files
+.env
+.env.*
+.DS_Store
+Thumbs.db
+
+# Local private notes & temporary build scripts
+/docs/INTERVIEW_GUIDE.md
+reports/*.html
+_build_pdf_tmp.py
