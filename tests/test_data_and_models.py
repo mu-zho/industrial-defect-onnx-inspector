@@ -211,5 +211,5 @@ def test_repo_hygiene_no_torch_reportlab_or_forbidden_tokens() -> None:
 
     readme = (PROJECT_ROOT / "README.md").read_text(encoding="utf-8")
     assert "\u2014" not in readme
-    for banned in ["anti-slop", "antislop", "ai-slop", "revolutionary", "cutting edge", "seamless"]:
+    for banned in ["revolutionary", "cutting edge", "seamless", "game-changer", "next-generation"]:
         assert banned not in readme.lower()

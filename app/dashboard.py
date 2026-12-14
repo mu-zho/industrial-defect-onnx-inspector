@@ -218,6 +218,7 @@ def _render_triage_simulator(holdout_df: pd.DataFrame, defaults: dict[str, Any])
             "3-zone batch cost (10k units)",
             f"${sim['batch_cost_usd']:,.0f}",
             f"-${savings:,.0f} ({cut_pct:.1f}% vs fixed 0.50)" if savings >= 0 else f"+${abs(savings):,.0f} vs fixed 0.50",
+            delta_color="inverse",
             border=True,
             height="stretch",
         )
@@ -277,6 +278,7 @@ def _render_tab_ablation(data: dict[str, Any]) -> None:
             "Champion p95 latency",
             f"{champ_row['p95_ms']:.2f} ms",
             f"{champ_row['speedup_p95_vs_teacher']:.2f}x faster than Teacher",
+            delta_arrow="off",
             border=True,
             height="stretch",
         )
@@ -284,6 +286,7 @@ def _render_tab_ablation(data: dict[str, Any]) -> None:
             "Champion size",
             f"{champ_row['size_mb']:.2f} MB",
             f"{champ_row['compression_vs_teacher']:.1f}x smaller than Teacher",
+            delta_arrow="off",
             border=True,
             height="stretch",
         )
@@ -291,6 +294,7 @@ def _render_tab_ablation(data: dict[str, Any]) -> None:
             "Holdout batch cost",
             f"${champ_triage['batch_cost_usd']:,.0f}",
             f"-{champ_triage['cost_cut_vs_fixed_pct']:.1f}% vs fixed 0.50",
+            delta_color="inverse",
             border=True,
             height="stretch",
         )
@@ -304,26 +308,38 @@ def _render_tab_ablation(data: dict[str, Any]) -> None:
             pareto_df["pix_pct"] = (pareto_df["overall_pixel_auroc"] * 100.0).round(2)
             st.echarts_chart(
                 {
-                    "tooltip": {"trigger": "item"},
+                    "tooltip": {"trigger": "axis"},
                     "legend": {"top": 0},
                     "dataset": {"source": pareto_df},
                     "xAxis": {"type": "category", "axisLabel": {"rotate": 14}},
-                    "yAxis": {"type": "value", "name": "AUROC (%)", "min": 50, "max": 95},
+                    "yAxis": [
+                        {"type": "value", "name": "AUROC (%)", "min": 50, "max": 95},
+                        {"type": "value", "name": "CPU p95 (ms)"},
+                    ],
                     "series": [
                         {
                             "type": "bar",
                             "name": "Macro Image AUROC (%)",
                             "encode": {"x": "model_label", "y": "macro_img_pct"},
+                            "tooltip": {"valueFormatter": "%.2f%%"},
                         },
                         {
                             "type": "bar",
                             "name": "Overall Pixel AUROC (%)",
                             "encode": {"x": "model_label", "y": "pix_pct"},
+                            "tooltip": {"valueFormatter": "%.2f%%"},
+                        },
+                        {
+                            "type": "line",
+                            "name": "CPU p95 (ms)",
+                            "yAxisIndex": 1,
+                            "encode": {"x": "model_label", "y": "p95_ms"},
+                            "tooltip": {"valueFormatter": "%.1f ms"},
                         },
                     ],
                 },
                 height=340,
-                alt="Distilled MobileNetV2 preserves 82.58% macro AUROC while naive full INT8 collapses to 61.83%",
+                alt="Distilled MobileNetV2 preserves 82.58% macro AUROC at 24.1 ms p95 while naive full INT8 collapses to 61.83%",
             )
 
     with col_right:
@@ -347,12 +363,14 @@ def _render_tab_ablation(data: dict[str, Any]) -> None:
                             "type": "bar",
                             "name": "Batch Cost ($k)",
                             "encode": {"x": "policy_label", "y": "batch_cost_k"},
+                            "tooltip": {"valueFormatter": "$%.1fk"},
                         },
                         {
                             "type": "line",
                             "name": "Defect Capture (%)",
                             "yAxisIndex": 1,
                             "encode": {"x": "policy_label", "y": "capture_pct"},
+                            "tooltip": {"valueFormatter": "%.2f%%"},
                         },
                     ],
                 },
@@ -368,7 +386,7 @@ def _render_tab_ablation(data: dict[str, Any]) -> None:
         cat_chart["kd_pct"] = (cat_chart["kd_fp32_img_auroc"] * 100.0).round(2)
         st.echarts_chart(
             {
-                "tooltip": {"trigger": "axis"},
+                "tooltip": {"trigger": "axis", "valueFormatter": "%.2f%%"},
                 "legend": {"top": 0},
                 "dataset": {"source": cat_chart},
                 "xAxis": {"type": "category", "axisLabel": {"rotate": 25}},
@@ -570,6 +588,7 @@ def _render_tab_profiler(data: dict[str, Any]) -> None:
             "Champion p50 / p95",
             f"{champ['p50_ms']:.2f} / {champ['p95_ms']:.2f} ms",
             f"{champ['speedup_p95_vs_teacher']:.2f}x faster p95 vs Teacher",
+            delta_arrow="off",
             border=True,
             height="stretch",
         )
@@ -604,7 +623,7 @@ def _render_tab_profiler(data: dict[str, Any]) -> None:
             st.markdown("**Single-image CPU latency percentiles (ms)**")
             st.echarts_chart(
                 {
-                    "tooltip": {"trigger": "axis"},
+                    "tooltip": {"trigger": "axis", "valueFormatter": "%.2f ms"},
                     "legend": {"top": 0},
                     "dataset": {"source": lat_df},
                     "xAxis": {"type": "category", "axisLabel": {"rotate": 16}},
@@ -628,7 +647,7 @@ def _render_tab_profiler(data: dict[str, Any]) -> None:
             wide_batch["batch_size"] = wide_batch["batch_size"].astype(str)
             st.echarts_chart(
                 {
-                    "tooltip": {"trigger": "axis"},
+                    "tooltip": {"trigger": "axis", "valueFormatter": "%.1f FPS"},
                     "legend": {"top": 0},
                     "dataset": {"source": wide_batch},
                     "xAxis": {"type": "category", "name": "Batch size"},
@@ -686,6 +705,7 @@ def _render_tab_audit(data: dict[str, Any]) -> None:
             "Mixed INT8 Spearman parity",
             f"{champ['spearman_rho_vs_fp32']:.5f}",
             f"vs {naive['spearman_rho_vs_fp32']:.5f} naive full INT8",
+            delta_arrow="off",
             border=True,
             height="stretch",
         )
@@ -693,6 +713,7 @@ def _render_tab_audit(data: dict[str, Any]) -> None:
             "Mixed INT8 heatmap MAE",
             f"{champ['anomaly_map_mae_vs_fp32']:.5f}",
             f"vs {naive['anomaly_map_mae_vs_fp32']:.5f} naive full INT8",
+            delta_arrow="off",
             border=True,
             height="stretch",
         )
@@ -722,7 +743,7 @@ def _render_tab_audit(data: dict[str, Any]) -> None:
             q_chart["rho_pct"] = (q_chart["spearman_rho_vs_fp32"] * 100.0).round(2)
             st.echarts_chart(
                 {
-                    "tooltip": {"trigger": "axis"},
+                    "tooltip": {"trigger": "axis", "valueFormatter": "%.2f%%"},
                     "legend": {"top": 0},
                     "dataset": {"source": q_chart},
                     "xAxis": {"type": "category", "axisLabel": {"rotate": 12}},
@@ -747,7 +768,7 @@ def _render_tab_audit(data: dict[str, Any]) -> None:
             wide_stress["severity"] = wide_stress["severity"].astype(str)
             st.echarts_chart(
                 {
-                    "tooltip": {"trigger": "axis"},
+                    "tooltip": {"trigger": "axis", "valueFormatter": "%.2f%%"},
                     "legend": {"top": 0},
                     "dataset": {"source": wide_stress},
                     "xAxis": {"type": "category", "name": "Perturbation severity"},
