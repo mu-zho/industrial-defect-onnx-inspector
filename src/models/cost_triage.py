@@ -225,8 +225,11 @@ def run_cost_triage(config: dict[str, Any] | None = None) -> dict[str, Any]:
     )
 
     payload = {
+        "score_model_id": "student_mnv2_kd_fp32",
+        "score_split": "holdout_70pct_1208",
         "calibration_samples": len(cal_df),
         "holdout_samples": len(hold_df),
+        "holdout_defect_prevalence": round(float(hold_labels.mean()), 5),
         "cost_assumptions": {
             "cost_false_escape": cost_escape,
             "cost_false_scrap": cost_scrap,
@@ -234,6 +237,7 @@ def run_cost_triage(config: dict[str, Any] | None = None) -> dict[str, Any]:
             "max_qa_review_rate": max_qa_rate,
             "max_false_scrap_rate": max_scrap_rate,
             "line_volume_per_batch": line_volume,
+            "qa_accuracy_assumption": "perfect_qa_assumed",
         },
         "champion_thresholds": {
             "tau_low": champ_low,

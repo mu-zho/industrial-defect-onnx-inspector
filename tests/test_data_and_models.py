@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import pandas as pd
 
 from src.data.validate import TEST_PRED_SCHEMA
@@ -111,6 +113,46 @@ def test_aoi_3zone_triage_beats_fixed_threshold_and_respects_slas() -> None:
     assert champ["defect_capture_rate"] > fixed["defect_capture_rate"]
     assert champ["qa_review_rate"] <= cfg["aoi_cost_triage"]["max_qa_review_rate"]
     assert champ["false_scrap_rate"] <= cfg["aoi_cost_triage"]["max_false_scrap_rate"]
+    assert metrics["aoi_cost_triage"]["score_model_id"] == "student_mnv2_kd_fp32"
+    assert champ["false_escapes"] == 343
+    assert champ["false_scraps"] == 30
+    assert champ["qa_reviews"] == 104
+
+    champ_par = next(
+        r for r in metrics["benchmarking"]["quantization_audit"] if r["model_key"] == "champion_mixed_int8"
+    )
+    assert champ_par["zone_agreement_pct"] == 98.33
+
+
+def test_calibration_disjoint_guard_rejects_test_overlap(tmp_path: Path) -> None:
+    import pytest
+
+    from src.data.ingest_colab import verify_calibration_disjoint_from_test
+
+    samples_dir = PROJECT_ROOT / "app" / "data" / "samples"
+    test_manifest = load_json_file(samples_dir / "manifest.json")["samples"]
+    good_item = next(it for it in test_manifest if int(it["label"]) == 0)
+
+    with pytest.raises(ValueError, match="overlaps"):
+        verify_calibration_disjoint_from_test(
+            calib_items=[good_item],
+            calib_dir=samples_dir,
+            test_manifest=test_manifest,
+            test_samples_dir=samples_dir,
+            test_prediction_ids={good_item["sample_id"]},
+        )
+
+    # Also fail on identical image content hash even with a renamed sample_id
+    clone_img = tmp_path / "renamed_good.jpg"
+    clone_img.write_bytes((samples_dir / good_item["image_file"]).read_bytes())
+    with pytest.raises(ValueError, match="content hash"):
+        verify_calibration_disjoint_from_test(
+            calib_items=[{"sample_id": "train_good_new_0001", "image_file": "renamed_good.jpg", "label": 0}],
+            calib_dir=tmp_path,
+            test_manifest=test_manifest,
+            test_samples_dir=samples_dir,
+            test_prediction_ids=set(),
+        )
 
 
 def test_simulate_aoi_triage_exact_scaling_invariants() -> None:

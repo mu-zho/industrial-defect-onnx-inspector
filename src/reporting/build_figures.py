@@ -67,8 +67,12 @@ def _build_pareto_figure(metrics: dict[str, Any], out_path: Path) -> None:
     abl = metrics["ablation_models"]
     fig, ax = plt.subplots(figsize=(7.2, 4.8), dpi=240)
 
-    # Plot 4 full-test evaluated models + annotate Champion Mixed INT8 60-sample parity projection
-    full_models = [m for m in abl if m["macro_image_auroc"] is not None]
+    # Plot strictly full-test evaluated models (never project borrowed AUROC onto unmeasured models)
+    full_models = [m for m in abl if m.get("macro_image_auroc") is not None]
+    for m in full_models:
+        if m["macro_image_auroc"] is None or m["p95_ms"] is None:
+            raise ValueError(f"Cannot plot model {m['model_key']} with null metric")
+
     offsets = {
         "teacher_wrn50_fp32": (-10, 14, "right"),
         "student_mnv2_no_kd_fp32": (16, -34, "left"),
@@ -106,21 +110,15 @@ def _build_pareto_figure(metrics: dict[str, Any], out_path: Path) -> None:
         )
 
     champ = next(m for m in abl if m["model_key"] == "champion_mixed_int8")
-    kd_fp32 = next(m for m in abl if m["model_key"] == "student_mnv2_kd_fp32")
-    # Mark Champion Mixed-Precision INT8 operating point (rho=0.99983 parity to KD FP32)
     cx = float(champ["p95_ms"])
-    cy = float(kd_fp32["macro_image_auroc"]) * 100.0
-    ax.scatter(cx, cy, s=180, marker="*", color=C_GREEN, edgecolors=C_TEXT, linewidth=0.9, zorder=5)
-    ax.annotate(
-        f"Champion Mixed INT8 (3.49 MB)\nrho=0.9998 @ {cx:.1f} ms p95",
-        xy=(cx, cy),
-        xytext=(32, 42),
-        textcoords="offset points",
-        ha="left",
-        fontsize=8.5,
-        fontweight="bold",
-        color=C_GREEN,
-        arrowprops={"arrowstyle": "->", "color": C_GREEN, "lw": 1.0},
+    ax.axvline(cx, color=C_BLUE, linestyle=":", linewidth=1.2, alpha=0.8)
+    ax.text(
+        cx + 1.5,
+        93.6,
+        f"Mixed INT8: {cx:.1f} ms warm p95 (1,725-img AUROC unmeasured)",
+        color=C_BLUE,
+        fontsize=8.0,
+        va="top",
     )
 
     ax.axvline(25.0, color=C_GREEN, linestyle="--", linewidth=1.1, alpha=0.75)
@@ -132,9 +130,9 @@ def _build_pareto_figure(metrics: dict[str, Any], out_path: Path) -> None:
     ax.grid(True, alpha=0.6)
     ax.spines["top"].set_visible(False)
     ax.spines["right"].set_visible(False)
-    ax.set_xlabel("Intel i5-9300H CPU p95 Latency (ms)")
-    ax.set_ylabel("Macro Image AUROC (%)")
-    ax.set_title("Quality vs CPU p95 Latency Pareto Frontier")
+    ax.set_xlabel("Warm ONNX Session CPU p95 Latency (ms)")
+    ax.set_ylabel("Full-Test Macro Image AUROC (%, n=1,725)")
+    ax.set_title("Full-Test AUROC vs Warm CPU p95 Latency")
     fig.tight_layout()
     fig.savefig(out_path, dpi=240)
     plt.close(fig)
@@ -188,7 +186,7 @@ def _build_triage_figure(metrics: dict[str, Any], out_path: Path) -> None:
             color=C_TEXT,
         )
 
-    ax1.set_title("Holdout AOI Inspection Cost vs Defect Capture (n=1,208)")
+    ax1.set_title("FP32 Holdout AOI Cost vs Defect Capture (n=1,208)")
     fig.tight_layout()
     fig.savefig(out_path, dpi=240)
     plt.close(fig)

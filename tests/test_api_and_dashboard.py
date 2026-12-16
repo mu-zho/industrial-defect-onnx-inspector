@@ -137,15 +137,20 @@ def test_streamlit_apptest_initial_render_and_triage_fragment() -> None:
     at.slider(key="sim_tau_low").set_value(0.015).run()
     assert not at.exception
 
+    # Extreme gates exceeding 10% QA cap must surface an explicit infeasibility warning
+    at.slider(key="sim_tau_low").set_value(0.002).run()
+    at.slider(key="sim_tau_high").set_value(0.600).run()
+    assert not at.exception
+    assert any("QA capacity" in w.value or "10.0%" in w.value for w in at.warning)
+
 
 def test_streamlit_apptest_switches_through_all_tabs() -> None:
     at = AppTest.from_file(str(PROJECT_ROOT / "app" / "dashboard.py"), default_timeout=25)
     at.run()
     assert not at.exception
 
-    # Switch to Tab 2 (Live ONNX Grad-CAM inspector) by setting tab widget value or verifying all tab render helpers work.
     from app.dashboard import (
-        _bundle_mtime_ns,
+        _bundle_artifact_version,
         _render_tab_audit,
         _render_tab_inspector,
         _render_tab_profiler,
@@ -155,9 +160,47 @@ def test_streamlit_apptest_switches_through_all_tabs() -> None:
     assert callable(_render_tab_inspector)
     assert callable(_render_tab_profiler)
     assert callable(_render_tab_audit)
-    data = load_workbench_data(_bundle_mtime_ns())
+    ver = _bundle_artifact_version()
+    assert isinstance(ver, tuple) and len(ver) >= 10
+    data = load_workbench_data(ver)
     assert len(data["manifest"]) == 60
     assert len(data["categories"]) == 15
+
+
+def test_dashboard_cache_key_invalidates_on_non_newest_file_change(tmp_path: Path) -> None:
+    import os
+    import shutil
+
+    import streamlit as st
+
+    dst_app = tmp_path / "app_data"
+    shutil.copytree(PROJECT_ROOT / "app" / "data", dst_app)
+    files = sorted(p for p in dst_app.iterdir() if p.is_file())
+    assert len(files) >= 2
+
+    def version_fn() -> tuple[tuple[str, int], ...]:
+        return tuple((p.name, p.stat().st_mtime_ns) for p in sorted(files))
+
+    calls = {"n": 0}
+
+    @st.cache_data(show_spinner=False)
+    def cached_probe(artifact_version: tuple[tuple[str, int], ...]) -> int:
+        _ = artifact_version
+        calls["n"] += 1
+        return calls["n"]
+
+    v1 = version_fn()
+    assert cached_probe(v1) == 1
+    assert cached_probe(v1) == 1
+
+    older = min(files, key=lambda p: p.stat().st_mtime_ns)
+    newest_ns = max(p.stat().st_mtime_ns for p in files)
+    bump_ns = newest_ns + 1_000_000
+    os.utime(older, ns=(bump_ns, bump_ns))
+    v2 = version_fn()
+    assert v2 != v1
+    assert cached_probe(v2) == 2
+    assert cached_probe(v2) == 2
 
 
 def test_streamlit_tab_inspector_live_perturbation_renders_cleanly() -> None:

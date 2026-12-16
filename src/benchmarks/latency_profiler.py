@@ -227,12 +227,20 @@ def run_benchmarks(config: dict[str, Any] | None = None) -> dict[str, Any]:
         cfg["serving_sla"]["thread_counts"],
     )
 
-    # Quantization parity audit across all 60 curated holdout images (FP32 reference vs quantized variants).
+    # Quantization parity audit across 60 curated holdout images using real calibrated AOI gates.
+    triage_path = PROJECT_ROOT / "data" / "processed" / "triage_results.json"
+    if triage_path.exists():
+        triage_thresh = load_json_file(triage_path)["champion_thresholds"]
+        gate_low = float(triage_thresh["tau_low"])
+        gate_high = float(triage_thresh["tau_high"])
+    else:
+        gate_low, gate_high = 0.01395, 0.02019
+
     ref_out = DefectONNXInspector(models_dir / "student_mnv2_kd_fp32.onnx").predict_tensor(sample_batch)
     ref_probs = ref_out["defect_prob"][:, 0]
     ref_maps = ref_out["anomaly_map"][:, 0]
     ref_cams = ref_out["grad_cam"][:, 0]
-    ref_zones = [compute_decision_zone(float(p), 0.25, 0.75) for p in ref_probs]
+    ref_zones = [compute_decision_zone(float(p), gate_low, gate_high) for p in ref_probs]
 
     parity_rows: list[dict[str, Any]] = []
     quant_specs = [
@@ -246,7 +254,7 @@ def run_benchmarks(config: dict[str, Any] | None = None) -> dict[str, Any]:
         probs = out["defect_prob"][:, 0]
         maps = out["anomaly_map"][:, 0]
         cams = out["grad_cam"][:, 0]
-        zones = [compute_decision_zone(float(p), 0.25, 0.75) for p in probs]
+        zones = [compute_decision_zone(float(p), gate_low, gate_high) for p in probs]
         zone_agree = sum(a == b for a, b in zip(ref_zones, zones, strict=True)) / len(zones)
         parity_rows.append(
             {

@@ -724,7 +724,7 @@
         "prob_mae_vs_fp32": 0.3554,
         "anomaly_map_mae_vs_fp32": 0.27817,
         "grad_cam_mae_vs_fp32": 0.12099,
-        "zone_agreement_pct": 31.67
+        "zone_agreement_pct": 60.0
       },
       {
         "model_key": "student_mnv2_kd_a16w8",
@@ -735,7 +735,7 @@
         "prob_mae_vs_fp32": 0.04527,
         "anomaly_map_mae_vs_fp32": 0.01452,
         "grad_cam_mae_vs_fp32": 0.019,
-        "zone_agreement_pct": 91.67
+        "zone_agreement_pct": 90.0
       },
       {
         "model_key": "champion_mixed_int8",
@@ -746,9 +746,17 @@
         "prob_mae_vs_fp32": 0.002,
         "anomaly_map_mae_vs_fp32": 0.00106,
         "grad_cam_mae_vs_fp32": 0.00236,
-        "zone_agreement_pct": 100.0
+        "zone_agreement_pct": 98.33
       }
-    ]
+    ],
+    "quantization_audit_scope": {
+      "samples": 60,
+      "thresholds": {
+        "tau_low": 0.01395,
+        "tau_high": 0.02019
+      },
+      "int8_calibration_note": "FP32 weights trained strictly on 3,629 train/good images; current local A16W8 and Mixed INT8 calibration reused 15 normal test images (11 overlapping the 1,208 holdout), so the 60-sample parity comparison is diagnostic."
+    }
   },
   "aoi_cost_triage": {
     "calibration_samples": 517,
@@ -759,7 +767,8 @@
       "cost_human_qa": 2.5,
       "max_qa_review_rate": 0.1,
       "max_false_scrap_rate": 0.1,
-      "line_volume_per_batch": 10000
+      "line_volume_per_batch": 10000,
+      "qa_accuracy_assumption": "perfect_qa_assumed"
     },
     "champion_thresholds": {
       "tau_low": 0.01395,
@@ -930,7 +939,10 @@
         "max_qa_cap_pct": 25.0,
         "savings_vs_fixed_050_usd": 381270.69
       }
-    ]
+    ],
+    "score_model_id": "student_mnv2_kd_fp32",
+    "score_split": "holdout_70pct_1208",
+    "holdout_defect_prevalence": 0.7293
   },
   "camera_drift": {
     "psi_warn_threshold": 0.1,

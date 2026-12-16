@@ -7,7 +7,7 @@
 ![Ruff](https://img.shields.io/badge/Lint-Ruff-261230?logo=ruff&logoColor=white)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-Zero-leakage knowledge distillation (`WideResNet-50-2` teacher to `MobileNetV2` student), sensitivity-guided mixed-precision ONNX INT8 serving, live algebraic Grad-CAM localization, and 3-zone AOI cost triage across **all 15 MVTec AD industrial lines** (`5,354` images: `3,629` `train/good` + `1,725` unseen test images). The distilled student reaches **82.58% Macro Image AUROC** (`+2.32 pts` over No-KD) and **87.35% Overall Pixel AUROC** (`+9.86 pts` over Teacher), while head-only mixed-precision INT8 compression (`3.49 MB`, **31.3x** smaller than Teacher) runs on local Intel i5-9300H CPU at **17.73 ms p95** (**6.68x** speedup) with **0.99983 Spearman parity** and cuts holdout AOI inspection cost by **46.7%**. All reported metrics match [`reports/metrics_summary.json`](reports/metrics_summary.json) and [`docs/Industrial_Defect_ONNX_Inspector_Case_Study.pdf`](docs/Industrial_Defect_ONNX_Inspector_Case_Study.pdf).
+Quality engineers can inspect surface defects and compare 3-zone AOI triage policies across **15 MVTec AD lines** (`3,629` `train/good` + `1,725` test images). The distilled `MobileNetV2` FP32 student reaches **82.58% Macro Image AUROC** (`+2.32 pts` vs No-KD) and **87.35% Overall Pixel AUROC** (`+9.86 pts` vs Teacher), while head-only mixed-precision INT8 (`3.49 MB`, locally calibrated on `15` normal test images for diagnostic comparison) runs warm `session.run()` at **17.73 ms p95** on Intel i5-9300H CPU and FP32 holdout triage cuts batch cost by **46.67%** vs fixed `0.50`; see [`reports/metrics_summary.json`](reports/metrics_summary.json) and [`docs/Industrial_Defect_ONNX_Inspector_Case_Study.pdf`](docs/Industrial_Defect_ONNX_Inspector_Case_Study.pdf).
 
 **Live Demo:** [Open Industrial Defect ONNX Workbench](https://industrial-defect-onnx-inspector.streamlit.app/) | [View 9-Slide Case Study PDF](docs/Industrial_Defect_ONNX_Inspector_Case_Study.pdf)
 
@@ -17,25 +17,25 @@ Zero-leakage knowledge distillation (`WideResNet-50-2` teacher to `MobileNetV2` 
 
 Automated Optical Inspection (AOI) lines face asymmetric error economics: shipping a defective part (`$120` field escape) costs `15x` more than scrapping a good unit (`$8` false scrap), while GPU-heavy anomaly teachers (`109.13 MB`, `118.41 ms p95` on CPU) violate edge `25 ms` cycle budgets. Evaluating across **1,725 unseen MVTec AD test images** (`467` good, `1,258` defective) and a **60-sample holdout quantization parity suite** on an Intel Core i5-9300H (8 GB RAM) edge host demonstrates:
 
-| Model Configuration | Eval Scope | Size (MB) | Macro Img AUROC | Overall Pix AUROC | CPU p50 / p95 (ms) | Speedup vs Teacher |
-|---|---|---:|---:|---:|---:|---:|
-| **1. Teacher WRN-50-2 FP32** | `1,725` unseen test | `109.13` | `85.94%` | `77.49%` | `103.47 / 118.41` | `1.00x` |
-| **2. Student MNV2 No-KD FP32** | `1,725` unseen test | `3.82` | `80.26%` | `85.59%` | `12.89 / 17.01` | `6.96x` |
-| **3. Student MNV2 KD FP32** | `1,725` unseen test | `3.82` | **`82.58%`** | **`87.35%`** | `14.81 / 24.09` | `4.91x` |
-| **4. Naive Full Static INT8 (A8W8)** | `1,725` unseen test | `1.38` | `61.83%` | `59.30%` | `7.02 / 9.00` | `13.15x` |
-| **5. Root-Cause A16W8 Static QDQ** | `60` holdout parity | `1.42` | `AUC60 73.63%` | `rho 0.9615` | `36.65 / 79.36` | `1.49x` |
-| **6. Champion Mixed-Precision INT8** | `60` holdout parity | **`3.49`** | **`AUC60 73.63%`** | **`rho 0.99983`** | **`15.65 / 17.73`** | **`6.68x`** |
+| Model Configuration | Eval Scope | Size (MB) | Full-Test Img AUROC | Full-Test Pix AUROC | Diag. AUROC (n=60) | Spearman rho (n=60) | Warm CPU p50 / p95 (ms) | Speedup |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| **1. Teacher WRN-50-2 FP32** | `1,725` unseen test | `109.13` | `85.94%` | `77.49%` | `-` | `-` | `103.47 / 118.41` | `1.00x` |
+| **2. Student MNV2 No-KD FP32** | `1,725` unseen test | `3.82` | `80.26%` | `85.59%` | `-` | `-` | `12.89 / 17.01` | `6.96x` |
+| **3. Student MNV2 KD FP32** | `1,725` unseen test | `3.82` | **`82.58%`** | **`87.35%`** | `73.63%` | `1.00000` | `14.81 / 24.09` | `4.91x` |
+| **4. Naive Full Static INT8 (A8W8)** | `1,725` unseen test | `1.38` | `61.83%` | `59.30%` | `62.07%` | `-0.02133` | `7.02 / 9.00` | `13.15x` |
+| **5. Root-Cause A16W8 Static QDQ** | `60` diagnostic parity | `1.42` | `-` | `-` | `73.63%` | `0.96154` | `36.65 / 79.36` | `1.49x` |
+| **6. Champion Mixed-Precision INT8** | `60` diagnostic parity | **`3.49`** | `-` | `-` | **`73.63%`** | **`0.99983`** | **`15.65 / 17.73`** | **`6.68x`** |
 
-> **Why mixed-precision INT8 + 3-zone triage wins in production:** Naive full `A8W8` quantization collapses ranking (`Spearman rho = -0.02133`) because 8-bit activation quantization noise swamps subtle `1 - cos(anchor, recon)` feature discrepancies. Keeping MobileNetV2 encoders in FP32 while statically quantizing the 9 dense FPN + Grad-CAM head convolutions (`champion_mixed_int8.onnx`) preserves **99.983% Spearman parity** (`0.00200` score MAE, `0.00106` heatmap MAE) at **17.73 ms p95** (`66.88 FPS`), and dual-gate triage cuts 10k-unit holdout cost by **$301,821 (-46.67%)** vs fixed `p >= 0.50`.
+> **Mixed-precision quantization & warm CPU session scope:** Naive full `A8W8` quantization collapses ranking (`Spearman rho = -0.02133`) because 8-bit activation quantization noise swamps subtle `1 - cos(anchor, recon)` feature discrepancies. Keeping MobileNetV2 encoders in FP32 while statically quantizing the 9 dense FPN + Grad-CAM head convolutions (`champion_mixed_int8.onnx`) preserves **0.99983 Spearman parity** (`0.00200` score MAE, `0.00106` heatmap MAE, `59/60 = 98.33%` gate agreement) on the 60-image diagnostic parity set (current local static INT8 calibration reused `15` normal test images; future exports enforce a dedicated `train/good` split). Warm ONNX `session.run()` took **17.73 ms p95** (`15` warmup + `80` timed calls on 4 threads, i5-9300H, excluding image decode, overlay rendering, and HTTP); end-to-end line timing against the `25 ms` cycle budget remains untested.
 
 <p>
-  <img src="reports/figures/ablation_quality_pareto.png" width="49%" alt="Macro Image AUROC vs Intel i5-9300H CPU p95 Latency Pareto Frontier" />
-  <img src="reports/figures/aoi_cost_triage_savings.png" width="49%" alt="Holdout 10k-Unit AOI Cost vs Defect Capture Rate Across Triage Policies" />
+  <img src="reports/figures/ablation_quality_pareto.png" width="49%" alt="Full-Test Macro Image AUROC vs Warm Intel i5-9300H CPU p95 Latency" />
+  <img src="reports/figures/aoi_cost_triage_savings.png" width="49%" alt="FP32 Holdout 10k-Unit AOI Cost vs Defect Capture Rate Across Triage Policies" />
 </p>
 
-### 3-Zone AOI Cost Triage Holdout Evaluation (`n = 1,208` Stratified Holdout)
+### 3-Zone AOI Cost Triage Holdout Evaluation (`n = 1,208` FP32 Stratified Holdout)
 
-Calibrating dual gates `(tau_low, tau_high)` on a `30%` stratified split (`n = 517`) under `<= 10%` Human QA capacity (`$2.50/part`) and `<= 10%` false-scrap SLA (`$8.00/scrap`, `$120.00/escape`) yields unbiased holdout economics scaled per `10,000` parts:
+Calibrating dual gates `(tau_low, tau_high)` on KD Student FP32 scores (`30%` split, `n = 517`, `0.90x` safety factor on `<= 10%` QA capacity) and evaluating on the remaining `1,208` FP32 holdout parts (`881/1,208 = 72.9%` test defect prevalence, assuming `$120` escape, `$8` scrap, `$2.50` QA with 100% QA accuracy, scaled per `10,000` parts) yields `343` false escapes, `30` false scraps, and `104` QA reviews:
 
 | Inspection Policy | Gates (`tau_low / tau_high`) | QA Review Rate | False Scrap Rate | Defect Capture | Batch Cost / 10k Parts | Savings vs Fixed `0.50` |
 |---|---|---:|---:|---:|---:|---:|
@@ -63,9 +63,9 @@ A single YAML configuration ([`configs/config.yaml`](configs/config.yaml)) and s
 
 ## Key Engineering Decisions
 
-### 1. Zero-Leakage MVTec AD Ingestion, Multi-Scale KD & Pandera Governance
+### 1. MVTec AD FP32 Training Hygiene, Multi-Scale KD & Pandera Governance
 
-All training and INT8 calibration strictly consume the `3,629` defect-free `train/good` images paired with procedural Perlin-blob, CutPaste-scar, stain, and blur-spot synthesis inside [`notebooks/colab_t4_train_distill_export.ipynb`](notebooks/colab_t4_train_distill_export.ipynb). DuckDB and two Pandera schemas ([`src/data/validate.py`](src/data/validate.py)) verify **0 train/test path overlap**, **0 nulls** across all `1,725` unseen test predictions, and exact `64x64` mask alignment across all `60` curated holdout samples. Multi-scale cosine discrepancy + soft-logit + heatmap + Grad-CAM distillation lifts MobileNetV2 Macro Image AUROC by **+2.32 pts** over No-KD (`80.26% -> 82.58%`) and Overall Image AP to **90.21%**, achieving `97.9%` to `100.0%` AUROC on texture lines (`leather`, `carpet`, `wood`, `tile`).
+All FP32 model weights (`Teacher`, `Student No-KD`, `Student KD FP32`) strictly consume the `3,629` defect-free `train/good` images paired with procedural Perlin-blob, CutPaste-scar, stain, and blur-spot synthesis inside [`notebooks/colab_t4_train_distill_export.ipynb`](notebooks/colab_t4_train_distill_export.ipynb). DuckDB and two Pandera schemas ([`src/data/validate.py`](src/data/validate.py)) verify **0 train/test path overlap**, **0 nulls** across all `1,725` unseen test predictions, and exact `64x64` mask alignment across all `60` curated samples. Multi-scale cosine discrepancy + soft-logit + heatmap + Grad-CAM distillation lifts MobileNetV2 Macro Image AUROC by **+2.32 pts** over No-KD (`80.26% -> 82.58%`) and Overall Image AP to **90.21%**, achieving `97.9%` to `100.0%` AUROC on texture lines (`leather`, `carpet`, `wood`, `tile`). (Note: the current local `A16W8` and `Mixed INT8` artifacts reused `15` normal test images for static calibration; [`src/data/ingest_colab.py`](src/data/ingest_colab.py) now enforces disjoint `train/good` ID and SHA-256 checks for future exports.)
 
 <p>
   <img src="reports/figures/mvtec_category_auroc_profile.png" width="100%" alt="Per-Category Image AUROC and Pixel Localization Gains Across 15 MVTec AD Lines" />
@@ -125,7 +125,7 @@ industrial-defect-onnx-inspector/
 │   ├── monitoring/drift_audit.py             # Vision PSI & camera perturbation stress harness
 │   ├── reporting/build_figures.py            # 240-DPI Matplotlib figure generator
 │   └── utils/config.py                       # YAML config & atomic JSON utilities
-├── tests/                                    # 32 automated tests (contracts, parity, triage, API, AppTest, hygiene)
+├── tests/                                    # 34 automated tests (contracts, parity, triage, API, AppTest, hygiene)
 ├── Dockerfile
 ├── docker-compose.yml
 ├── Makefile
@@ -140,12 +140,12 @@ industrial-defect-onnx-inspector/
 Prerequisites: Python 3.12, `uv`, and Docker (optional).
 
 ```bash
-# 1. Install dependencies and run lint + all 32 automated tests
+# 1. Install dependencies and run lint + all 34 automated tests
 uv sync --all-groups
 uv run ruff check .
 uv run pytest -v
 
-# 2. Launch FastAPI serving endpoint (http://localhost:8000/docs) and Streamlit workbench
+# 2. Launch FastAPI and Streamlit in separate terminals (http://localhost:8000/docs and http://localhost:8501)
 uv run uvicorn src.api.main:app --host 0.0.0.0 --port 8000
 uv run streamlit run app/dashboard.py
 

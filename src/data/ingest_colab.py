@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import shutil
 import zipfile
 from pathlib import Path
@@ -24,8 +25,8 @@ from src.inference.engine import DefectONNXInspector
 from src.utils.config import PROJECT_ROOT, load_config, load_json_file
 
 
-class _ZeroLeakGoodCalibReader(CalibrationDataReader):
-    """Calibration reader built exclusively from defect-free holdout images plus synthetic contrast/blur."""
+class _TrainGoodCalibReader(CalibrationDataReader):
+    """Calibration reader built strictly from dedicated train/good images disjoint from test sets."""
 
     def __init__(self, good_tensors: list[np.ndarray]) -> None:
         self._tensors = good_tensors
@@ -42,16 +43,63 @@ class _ZeroLeakGoodCalibReader(CalibrationDataReader):
         self._pos = 0
 
 
+def _sha256_file(path: Path) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as f:
+        for chunk in iter(lambda: f.read(65536), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def verify_calibration_disjoint_from_test(
+    calib_items: list[dict[str, Any]],
+    calib_dir: Path,
+    test_manifest: list[dict[str, Any]],
+    test_samples_dir: Path,
+    test_prediction_ids: set[str] | None = None,
+) -> None:
+    """Fail if any calibration sample ID or image content hash overlaps test or holdout sets."""
+    calib_ids = {str(it["sample_id"]) for it in calib_items if it.get("sample_id")}
+    manifest_ids = {str(it["sample_id"]) for it in test_manifest if it.get("sample_id")}
+    id_overlap = sorted(calib_ids & manifest_ids)
+    if id_overlap:
+        raise ValueError(
+            f"Calibration set overlaps curated test manifest IDs ({len(id_overlap)}): {id_overlap[:5]}"
+        )
+    if test_prediction_ids:
+        pred_overlap = sorted(calib_ids & test_prediction_ids)
+        if pred_overlap:
+            raise ValueError(
+                f"Calibration set overlaps test_predictions IDs ({len(pred_overlap)}): {pred_overlap[:5]}"
+            )
+
+    test_hashes = {
+        _sha256_file(test_samples_dir / it["image_file"])
+        for it in test_manifest
+        if (test_samples_dir / it["image_file"]).exists()
+    }
+    for it in calib_items:
+        p = calib_dir / it["image_file"]
+        if not p.exists():
+            raise FileNotFoundError(f"Calibration image not found: {p}")
+        if _sha256_file(p) in test_hashes:
+            raise ValueError(f"Calibration image content hash matches test image: {p.name}")
+
+
 def _build_good_calibration_tensors(
-    samples_dir: Path,
-    manifest: list[dict[str, Any]],
+    calib_dir: Path,
+    calib_manifest: list[dict[str, Any]],
     image_size: int = DEFAULT_IMAGE_SIZE,
 ) -> list[np.ndarray]:
-    """Build 45 calibration tensors from the 15 good samples (zero real defect labels used)."""
+    """Build calibration tensors from dedicated train/good samples with zero defect labels."""
     tensors: list[np.ndarray] = []
-    good_items = [item for item in manifest if int(item["label"]) == 0]
+    good_items = [item for item in calib_manifest if int(item.get("label", 0)) == 0]
+    if not good_items:
+        raise ValueError("No good (label=0) images found in dedicated train/good calibration manifest.")
     for item in good_items:
-        img_path = samples_dir / item["image_file"]
+        if str(item.get("split", "train/good")) != "train/good":
+            raise ValueError(f"Calibration item must originate from train/good, got {item.get('split')!r}")
+        img_path = calib_dir / item["image_file"]
         with Image.open(img_path) as raw:
             rgb = raw.convert("RGB")
             tensors.append(preprocess_pil_image(rgb, image_size=image_size))
@@ -118,17 +166,40 @@ def ingest_colab_bundle(config: dict[str, Any] | None = None) -> dict[str, Any]:
     quant_pre_process(str(fp32_path), str(prep_path), skip_symbolic_shape=True)
     model_proto = onnx.load(str(prep_path))
 
-    manifest = load_json_file(samples_dir / "manifest.json")["samples"]
+    calib_dir = processed_dir / "calib_train_good"
+    calib_manifest_path = calib_dir / "manifest.json"
+    if not calib_manifest_path.exists():
+        raise ValueError(
+            "INT8 static calibration requires a dedicated train/good calibration manifest at "
+            f"{calib_manifest_path} disjoint from test_predictions.parquet and app/data/samples/manifest.json."
+        )
+
+    calib_manifest = load_json_file(calib_manifest_path)["samples"]
+    test_manifest = load_json_file(samples_dir / "manifest.json")["samples"]
+    test_pred_ids: set[str] = set()
+    test_pred_path = processed_dir / "test_predictions.parquet"
+    if test_pred_path.exists():
+        import pandas as pd
+
+        test_pred_ids = set(pd.read_parquet(test_pred_path, columns=["sample_id"])["sample_id"].astype(str))
+
+    verify_calibration_disjoint_from_test(
+        calib_items=calib_manifest,
+        calib_dir=calib_dir,
+        test_manifest=test_manifest,
+        test_samples_dir=samples_dir,
+        test_prediction_ids=test_pred_ids,
+    )
     calib_tensors = _build_good_calibration_tensors(
-        samples_dir,
-        manifest,
+        calib_dir,
+        calib_manifest,
         image_size=int(cfg["preprocessing"]["image_size"]),
     )
 
     quantize_static(
         model_input=str(prep_path),
         model_output=str(a16w8_path),
-        calibration_data_reader=_ZeroLeakGoodCalibReader(calib_tensors),
+        calibration_data_reader=_TrainGoodCalibReader(calib_tensors),
         quant_format=QuantFormat.QDQ,
         activation_type=QuantType.QUInt16,
         weight_type=QuantType.QInt8,
@@ -152,7 +223,7 @@ def ingest_colab_bundle(config: dict[str, Any] | None = None) -> dict[str, Any]:
     quantize_static(
         model_input=str(prep_path),
         model_output=str(champ_local_path),
-        calibration_data_reader=_ZeroLeakGoodCalibReader(calib_tensors),
+        calibration_data_reader=_TrainGoodCalibReader(calib_tensors),
         quant_format=QuantFormat.QDQ,
         activation_type=QuantType.QUInt8,
         weight_type=QuantType.QInt8,

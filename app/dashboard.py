@@ -49,22 +49,31 @@ CHAMPION_ONNX_PATH = APP_DATA_DIR / "champion_mixed_int8.onnx"
 SAMPLES_DIR = APP_DATA_DIR / "samples"
 
 
-def _bundle_mtime_ns() -> int:
+def _bundle_artifact_version() -> tuple[tuple[str, int], ...]:
     targets = [
         METRICS_PATH,
         AUDIT_PATH,
         CHAMPION_ONNX_PATH,
         SAMPLES_DIR / "manifest.json",
         APP_DATA_DIR / "ablation_summary.parquet",
+        APP_DATA_DIR / "category_metrics.parquet",
         APP_DATA_DIR / "latency_benchmarks.parquet",
+        APP_DATA_DIR / "batch_scaling.parquet",
+        APP_DATA_DIR / "thread_scaling.parquet",
+        APP_DATA_DIR / "quantization_audit.parquet",
+        APP_DATA_DIR / "triage_policies.parquet",
+        APP_DATA_DIR / "triage_sensitivity.parquet",
         APP_DATA_DIR / "holdout_scores.parquet",
+        APP_DATA_DIR / "vision_psi_audit.parquet",
+        APP_DATA_DIR / "camera_stress_audit.parquet",
     ]
-    return max((p.stat().st_mtime_ns for p in targets if p.exists()), default=0)
+    return tuple((p.name, p.stat().st_mtime_ns) for p in sorted(targets) if p.exists())
 
 
 @st.cache_data(show_spinner=False)
-def load_workbench_data(_mtime_ns: int) -> dict[str, Any]:
+def load_workbench_data(artifact_version: tuple[tuple[str, int], ...]) -> dict[str, Any]:
     """Load compact evaluation artifacts and curated sample metadata."""
+    _ = artifact_version
     return {
         "metrics": load_json_file(METRICS_PATH),
         "audit": load_json_file(AUDIT_PATH),
@@ -84,8 +93,13 @@ def load_workbench_data(_mtime_ns: int) -> dict[str, Any]:
 
 
 @st.cache_resource(show_spinner=False)
-def load_champion_inspector(_mtime_ns: int, tau_low: float, tau_high: float) -> DefectONNXInspector:
+def load_champion_inspector(
+    artifact_version: tuple[tuple[str, int], ...],
+    tau_low: float,
+    tau_high: float,
+) -> DefectONNXInspector:
     """Load CPU ONNX Runtime session for the sensitivity-guided mixed-precision INT8 champion."""
+    _ = artifact_version
     return DefectONNXInspector(
         model_path=CHAMPION_ONNX_PATH,
         intra_op_num_threads=4,
@@ -108,27 +122,27 @@ def _render_header(metrics: dict[str, Any]) -> None:
 
     st.title(":material/precision_manufacturing: Industrial Defect ONNX Inspector")
     st.caption(
-        "Zero-leakage WideResNet-50-2 to MobileNetV2 distillation, sensitivity-guided mixed-precision "
-        "ONNX INT8 serving, live Grad-CAM localization, and 3-zone AOI cost triage across MVTec AD."
+        "WideResNet-50-2 to MobileNetV2 distillation (3,629 train/good FP32 weights), head-only mixed-precision "
+        "ONNX INT8 serving (diagnostic 15-img test calib), live Grad-CAM, and FP32 AOI triage across MVTec AD."
     )
     with st.container(horizontal=True):
         st.badge(
-            f"MVTec AD: {dq['categories']} categories | {dq['test_total_images']:,} unseen test images",
+            f"MVTec AD: {dq['categories']} lines | {dq['test_total_images']:,} test",
             icon=":material/dataset:",
             color="blue",
         )
         st.badge(
-            f"Champion: {champ_bench['size_mb']:.2f} MB | {champ_bench['p95_ms']:.1f} ms p95 ({champ_bench['speedup_p95_vs_teacher']:.1f}x vs Teacher)",
+            f"INT8: {champ_bench['size_mb']:.2f} MB | {champ_bench['p95_ms']:.1f} ms warm",
             icon=":material/speed:",
             color="green",
         )
         st.badge(
-            f"KD Student: {kd_fp32['macro_image_auroc'] * 100:.2f}% Macro AUROC | Mixed INT8 rho={champ_par['spearman_rho_vs_fp32']:.4f}",
+            f"KD FP32: {kd_fp32['macro_image_auroc'] * 100:.2f}% | Diag rho={champ_par['spearman_rho_vs_fp32']:.4f}",
             icon=":material/verified:",
             color="green",
         )
         st.badge(
-            f"3-Zone AOI Savings: {triage_champ['cost_cut_vs_fixed_pct']:.1f}% cost cut | Bundle {metrics['cloud_bundle']['total_bundle_mb']:.2f} MB",
+            f"FP32 AOI: {triage_champ['cost_cut_vs_fixed_pct']:.1f}% cut | {metrics['cloud_bundle']['total_bundle_mb']:.2f} MB",
             icon=":material/savings:",
             color="blue",
         )
@@ -138,8 +152,8 @@ def _render_header(metrics: dict[str, Any]) -> None:
 def _render_triage_simulator(holdout_df: pd.DataFrame, defaults: dict[str, Any]) -> None:
     st.subheader("Interactive 3-zone AOI cost triage simulator")
     st.caption(
-        "Tune inspection error costs and dual probability gates over the 1,208 stratified holdout "
-        "parts (scaled to a 10,000-unit production batch)."
+        "Simulated on KD Student FP32 holdout scores (1,208 parts, 72.9% defect prevalence, assuming 100% QA "
+        "accuracy, scaled per 10,000 parts). Live inspection still uses the default gates (0.01395 / 0.02019)."
     )
     assump = defaults["cost_assumptions"]
     thresh = defaults["champion_thresholds"]
@@ -212,13 +226,44 @@ def _render_triage_simulator(holdout_df: pd.DataFrame, defaults: dict[str, Any])
     )
     savings = fixed["batch_cost_usd"] - sim["batch_cost_usd"]
     cut_pct = (savings / max(fixed["batch_cost_usd"], 1e-6)) * 100.0
+    max_qa_cap = float(assump.get("max_qa_review_rate", 0.10))
+    max_scrap_cap = float(assump.get("max_false_scrap_rate", 0.10))
+    qa_breach = sim["qa_review_rate"] > max_qa_cap + 1e-9
+    scrap_breach = sim["false_scrap_rate"] > max_scrap_cap + 1e-9
+    is_infeasible = qa_breach or scrap_breach
+
+    if qa_breach:
+        st.warning(
+            f"Scenario exceeds the {max_qa_cap * 100:.1f}% QA capacity limit "
+            f"({sim['qa_review_rate'] * 100:.2f}% QA review rate). Live inspection still uses default gates "
+            f"({thresh['tau_low']:.5f} / {thresh['tau_high']:.5f}).",
+            title="Infeasible QA capacity",
+            icon=":material/warning:",
+        )
+    if scrap_breach:
+        st.warning(
+            f"Scenario exceeds the {max_scrap_cap * 100:.1f}% false-scrap SLA "
+            f"({sim['false_scrap_rate'] * 100:.2f}% false scrap rate).",
+            title="False-scrap SLA breach",
+            icon=":material/warning:",
+        )
+
+    if is_infeasible:
+        cost_delta = "Infeasible (cap breached)"
+        cost_delta_color = "off"
+    elif savings >= 0:
+        cost_delta = f"-${savings:,.0f} ({cut_pct:.1f}% vs fixed 0.50)"
+        cost_delta_color = "inverse"
+    else:
+        cost_delta = f"+${abs(savings):,.0f} vs fixed 0.50"
+        cost_delta_color = "inverse"
 
     with st.container(horizontal=True):
         st.metric(
-            "3-zone batch cost (10k units)",
+            "FP32 3-zone cost (10k units)",
             f"${sim['batch_cost_usd']:,.0f}",
-            f"-${savings:,.0f} ({cut_pct:.1f}% vs fixed 0.50)" if savings >= 0 else f"+${abs(savings):,.0f} vs fixed 0.50",
-            delta_color="inverse",
+            cost_delta,
+            delta_color=cost_delta_color,
             border=True,
             height="stretch",
         )
@@ -291,7 +336,7 @@ def _render_tab_ablation(data: dict[str, Any]) -> None:
             height="stretch",
         )
         st.metric(
-            "Holdout batch cost",
+            "FP32 holdout cost (10k)",
             f"${champ_triage['batch_cost_usd']:,.0f}",
             f"-{champ_triage['cost_cut_vs_fixed_pct']:.1f}% vs fixed 0.50",
             delta_color="inverse",
@@ -410,11 +455,15 @@ def _render_tab_inspector(data: dict[str, Any]) -> None:
     metrics = data["metrics"]
     thresh = metrics["aoi_cost_triage"]["champion_thresholds"]
     inspector = load_champion_inspector(
-        _bundle_mtime_ns(),
+        _bundle_artifact_version(),
         tau_low=float(thresh["tau_low"]),
         tau_high=float(thresh["tau_high"]),
     )
     manifest = data["manifest"]
+    st.caption(
+        "Runs live mixed-precision INT8 ONNX inference (locally calibrated on 15 normal test images; "
+        "59/60 diagnostic zone agreement with FP32 at default gates 0.01395 / 0.02019)."
+    )
 
     source_mode = st.segmented_control(
         "Inspection input source",
@@ -793,16 +842,16 @@ def _render_tab_audit(data: dict[str, Any]) -> None:
 
 
 def main() -> None:
-    mtime_ns = _bundle_mtime_ns()
-    data = load_workbench_data(mtime_ns)
+    artifact_version = _bundle_artifact_version()
+    data = load_workbench_data(artifact_version)
     _render_header(data["metrics"])
 
     tab_ablation, tab_inspect, tab_profiler, tab_audit = st.tabs(
         [
-            "Ablation and AOI cost triage",
-            "Live ONNX Grad-CAM inspector",
-            "Edge CPU latency profiler",
-            "Parity, quantization and drift audit",
+            "Policy",
+            "Inspect",
+            "Latency",
+            "Drift",
         ],
         on_change="rerun",
     )
